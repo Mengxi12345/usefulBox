@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI 工具箱</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #f0f2f5;
+    color: #333;
+    min-height: 100vh;
+  }
+
+  /* Header */
+  .header {
+    background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+    padding: 48px 24px 56px;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .header::before {
+    content: '';
+    position: absolute;
+    top: -50%;
+    left: -50%;
+    width: 200%;
+    height: 200%;
+    background: radial-gradient(circle at 30% 50%, rgba(64,128,255,0.08) 0%, transparent 50%),
+                radial-gradient(circle at 70% 50%, rgba(48,181,102,0.06) 0%, transparent 50%);
+    animation: drift 20s ease-in-out infinite alternate;
+  }
+  @keyframes drift { to { transform: translate(5%, 3%); } }
+  .header h1 {
+    font-size: 36px;
+    color: #fff;
+    position: relative;
+    margin-bottom: 8px;
+    letter-spacing: 1px;
+  }
+  .header p {
+    color: rgba(255,255,255,0.6);
+    font-size: 16px;
+    position: relative;
+  }
+
+  /* Grid */
+  .grid {
+    max-width: 960px;
+    margin: -32px auto 40px;
+    padding: 0 20px;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 20px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Card */
+  .card {
+    background: #fff;
+    border-radius: 14px;
+    overflow: hidden;
+    text-decoration: none;
+    color: inherit;
+    transition: transform .22s ease, box-shadow .22s ease;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.06);
+  }
+  .card:hover {
+    transform: translateY(-6px);
+    box-shadow: 0 12px 32px rgba(0,0,0,0.12);
+  }
+  .card-icon {
+    height: 140px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 56px;
+    position: relative;
+  }
+  .card-icon .bg-pattern {
+    position: absolute;
+    inset: 0;
+    opacity: 0.06;
+    background-size: 20px 20px;
+    background-image:
+      linear-gradient(to right, currentColor 1px, transparent 1px),
+      linear-gradient(to bottom, currentColor 1px, transparent 1px);
+  }
+  .card-body {
+    padding: 0 20px 20px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  .card-body h2 {
+    font-size: 18px;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .card-body p {
+    font-size: 14px;
+    color: #666;
+    line-height: 1.6;
+    flex: 1;
+  }
+  .card-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 14px;
+  }
+  .tag {
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    background: #f0f2f5;
+    color: #555;
+  }
+
+  /* Color themes per card */
+  .theme-blue .card-icon { background: linear-gradient(135deg, #e8f0fe, #d0e2ff); color: #4080ff; }
+  .theme-green .card-icon { background: linear-gradient(135deg, #e6f7ed, #c8f0d8); color: #30b566; }
+  .theme-purple .card-icon { background: linear-gradient(135deg, #f0e8fe, #e0d0ff); color: #7c4dff; }
+  .theme-orange .card-icon { background: linear-gradient(135deg, #fff3e0, #ffe0b2); color: #f57c00; }
+
+  /* Footer */
+  .footer {
+    text-align: center;
+    padding: 24px;
+    color: #aaa;
+    font-size: 13px;
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <h1>AI 工具箱</h1>
+  <p>轻量实用的在线小工具集合，纯前端、无需安装</p>
+</div>
+
+<div class="grid" id="grid"></div>
+
+<div class="footer">纯前端工具，所有数据在浏览器本地处理，不会上传到任何服务器</div>
+
+<script>
+const tools = [
+  {
+    name: '图片压缩',
+    icon: '🖼',
+    desc: '上传图片，调整质量、尺寸和输出格式，快速压缩文件体积，支持 JPG / PNG / WebP 互转。',
+    href: 'image-compressor.html',
+    theme: 'blue',
+    tags: ['图片', '压缩', '格式转换']
+  },
+  {
+    name: '图片尺寸转换',
+    icon: '📐',
+    desc: '上传图片，一键转换为 1024×1024 或 1024×2048 高清 PNG，自动居中裁剪，输出文件 ≤ 5 MB。',
+    href: 'image-resizer.html',
+    theme: 'purple',
+    tags: ['图片', '尺寸转换', 'PNG']
+  },
+  {
+    name: 'Markdown 格式清理',
+    icon: '📝',
+    desc: '一键清理 Markdown 文档中的引用链接、分类标签，自动调整标题与正文间距，让文档更整洁。',
+    href: 'md-formatter.html',
+    theme: 'green',
+    tags: ['Markdown', '格式化', '文本处理']
+  }
+];
+
+const grid = document.getElementById('grid');
+
+tools.forEach(t => {
+  const card = document.createElement('a');
+  card.href = t.href;
+  card.className = `card theme-${t.theme}`;
+  card.innerHTML = `
+    <div class="card-icon">
+      <div class="bg-pattern"></div>
+      <span>${t.icon}</span>
+    </div>
+    <div class="card-body">
+      <h2>${t.name}</h2>
+      <p>${t.desc}</p>
+      <div class="card-tags">
+        ${t.tags.map(tag => `<span class="tag">${tag}</span>`).join('')}
+      </div>
+    </div>
+  `;
+  grid.appendChild(card);
+});
+</script>
+</body>
+</html>

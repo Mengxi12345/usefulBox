@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Markdown 格式清理工具</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #f0f2f5;
+    color: #333;
+    min-height: 100vh;
+    padding: 24px;
+  }
+  .nav { max-width: 1200px; margin: 0 auto 12px; }
+  .nav a { text-decoration: none; color: #4080ff; font-size: 14px; transition: color .2s; }
+  .nav a:hover { color: #2a6aef; }
+  h1 { text-align: center; margin-bottom: 6px; font-size: 26px; color: #1a1a1a; }
+  .subtitle { text-align: center; color: #888; font-size: 14px; margin-bottom: 20px; }
+
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  /* Options */
+  .options {
+    background: #fff;
+    border-radius: 10px;
+    padding: 14px 20px;
+    margin-bottom: 16px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    align-items: center;
+  }
+  .options label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    cursor: pointer;
+    user-select: none;
+  }
+  .options label input { accent-color: #4080ff; width: 16px; height: 16px; }
+
+  /* Editor area */
+  .editors {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  @media (max-width: 768px) { .editors { grid-template-columns: 1fr; } }
+
+  .panel {
+    background: #fff;
+    border-radius: 10px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .panel-header {
+    padding: 10px 16px;
+    font-weight: 600;
+    font-size: 15px;
+    border-bottom: 1px solid #eee;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .panel-header .info { font-weight: 400; color: #999; font-size: 13px; }
+  textarea {
+    width: 100%;
+    height: 520px;
+    border: none;
+    outline: none;
+    resize: vertical;
+    padding: 14px 16px;
+    font-family: "JetBrains Mono", "Fira Code", "SF Mono", Menlo, Consolas, monospace;
+    font-size: 13px;
+    line-height: 1.65;
+    color: #333;
+    background: #fafafa;
+  }
+  textarea::placeholder { color: #bbb; }
+
+  /* Buttons */
+  .btn-row {
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+  .btn {
+    padding: 10px 32px;
+    border: none;
+    border-radius: 8px;
+    font-size: 15px;
+    cursor: pointer;
+    transition: background .2s;
+  }
+  .btn-primary { background: #4080ff; color: #fff; }
+  .btn-primary:hover { background: #2a6aef; }
+  .btn-success { background: #30b566; color: #fff; }
+  .btn-success:hover { background: #26994f; }
+  .btn-outline { background: #fff; color: #4080ff; border: 1px solid #4080ff; }
+  .btn-outline:hover { background: #f0f5ff; }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    top: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-80px);
+    background: #333;
+    color: #fff;
+    padding: 10px 24px;
+    border-radius: 8px;
+    font-size: 14px;
+    transition: transform .3s ease;
+    z-index: 999;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* Diff highlight */
+  .diff-box {
+    display: none;
+    background: #fff;
+    border-radius: 10px;
+    padding: 16px 20px;
+    margin-bottom: 16px;
+    font-size: 14px;
+    line-height: 1.7;
+  }
+  .diff-box .stat { margin-bottom: 10px; color: #666; }
+  .diff-box .stat b { color: #e04040; }
+</style>
+</head>
+<body>
+
+<div class="nav"><a href="index.html">&larr; 返回工具箱</a></div>
+<h1>Markdown 格式清理工具</h1>
+<p class="subtitle">粘贴 Markdown 文档，一键清理链接、调整格式</p>
+
+<div class="container">
+
+  <div class="options">
+    <label><input type="checkbox" id="optRemoveLinks" checked> 删除引用链接行（📄 [标题](url) · 来源）</label>
+    <label><input type="checkbox" id="optRemoveBracketTags" checked> 删除标题中的分类标签（如 [巨头动向]）</label>
+    <label><input type="checkbox" id="optEnsureBlankLine" checked> 标题前后确保空行</label>
+    <label><input type="checkbox" id="optCollapseBlankLines" checked> 合并连续多个空行为一个</label>
+  </div>
+
+  <div class="btn-row">
+    <button class="btn btn-primary" id="formatBtn">格式化</button>
+    <button class="btn btn-success" id="copyBtn">复制结果</button>
+    <button class="btn btn-outline" id="clearBtn">清空</button>
+  </div>
+
+  <div class="diff-box" id="diffBox">
+    <div class="stat" id="diffStat"></div>
+  </div>
+
+  <div class="editors">
+    <div class="panel">
+      <div class="panel-header">输入 <span class="info" id="inputInfo">0 行</span></div>
+      <textarea id="input" placeholder="在此粘贴 Markdown 内容..."></textarea>
+    </div>
+    <div class="panel">
+      <div class="panel-header">输出 <span class="info" id="outputInfo">0 行</span></div>
+      <textarea id="output" readonly placeholder="格式化结果将显示在这里..."></textarea>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const inputEl = document.getElementById('input');
+const outputEl = document.getElementById('output');
+const inputInfo = document.getElementById('inputInfo');
+const outputInfo = document.getElementById('outputInfo');
+const diffBox = document.getElementById('diffBox');
+const diffStat = document.getElementById('diffStat');
+
+// Line count
+inputEl.addEventListener('input', () => {
+  const n = inputEl.value ? inputEl.value.split('\n').length : 0;
+  inputInfo.textContent = n + ' 行';
+});
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 1800);
+}
+
+// Format
+document.getElementById('formatBtn').addEventListener('click', () => {
+  const raw = inputEl.value;
+  if (!raw.trim()) { showToast('请先粘贴内容'); return; }
+
+  const removeLinks = document.getElementById('optRemoveLinks').checked;
+  const removeBracketTags = document.getElementById('optRemoveBracketTags').checked;
+  const ensureBlank = document.getElementById('optEnsureBlankLine').checked;
+  const collapseBlank = document.getElementById('optCollapseBlankLines').checked;
+
+  let lines = raw.split('\n');
+  let removedCount = 0;
+
+  // 1. Remove citation link lines: > 📄 [...](...)  ·  source
+  if (removeLinks) {
+    const filtered = [];
+    for (const line of lines) {
+      const trimmed = line.trim();
+      // Match lines like: > 📄 [title](url) · source
+      if (/^>\s*📄\s*\[.*?\]\(.*?\)/.test(trimmed)) {
+        removedCount++;
+        continue;
+      }
+      filtered.push(line);
+    }
+    lines = filtered;
+  }
+
+  // 2. Remove bracket tags from bold titles: **1. [巨头动向]Title** → **1. Title**
+  if (removeBracketTags) {
+    lines = lines.map(line => {
+      // Match **N. [tag]title** pattern
+      return line.replace(/(\*\*\d+\.\s*)\[.*?\]/, '$1');
+    });
+  }
+
+  // 3. Ensure blank line before and after heading/bold-title
+  if (ensureBlank) {
+    const result = [];
+    for (let i = 0; i < lines.length; i++) {
+      const cur = lines[i].trim();
+      const isBoldTitle = /^\*\*.*\*\*$/.test(cur);
+      const isHeading = /^#{1,6}\s/.test(cur);
+      const isDivider = cur === '---';
+      const isSpecial = isBoldTitle || isHeading || isDivider;
+
+      // Before title: ensure previous line is blank
+      if (isSpecial && result.length > 0 && result[result.length - 1].trim() !== '') {
+        result.push('');
+      }
+
+      result.push(lines[i]);
+
+      // After title: ensure next line is blank
+      const next = i + 1 < lines.length ? lines[i + 1].trim() : '';
+      if (isSpecial && next !== '' && next !== '---') {
+        result.push('');
+      }
+    }
+    lines = result;
+  }
+
+  // 4. Collapse multiple blank lines into one
+  if (collapseBlank) {
+    const result = [];
+    let prevBlank = false;
+    for (const line of lines) {
+      const isBlank = line.trim() === '';
+      if (isBlank && prevBlank) continue;
+      result.push(line);
+      prevBlank = isBlank;
+    }
+    // Trim leading/trailing blank lines
+    while (result.length && result[0].trim() === '') result.shift();
+    while (result.length && result[result.length - 1].trim() === '') result.pop();
+    lines = result;
+  }
+
+  const output = lines.join('\n');
+  outputEl.value = output;
+
+  const outLineCount = output ? output.split('\n').length : 0;
+  const inLineCount = raw.split('\n').length;
+  outputInfo.textContent = outLineCount + ' 行';
+
+  diffBox.style.display = 'block';
+  diffStat.innerHTML = `原始 <b>${inLineCount}</b> 行 → 清理后 <b>${outLineCount}</b> 行，删除了 <b>${removedCount}</b> 条链接引用，减少 <b>${inLineCount - outLineCount}</b> 行`;
+});
+
+// Copy
+document.getElementById('copyBtn').addEventListener('click', () => {
+  const text = outputEl.value;
+  if (!text) { showToast('没有可复制的内容'); return; }
+  navigator.clipboard.writeText(text).then(() => showToast('已复制到剪贴板'));
+});
+
+// Clear
+document.getElementById('clearBtn').addEventListener('click', () => {
+  inputEl.value = '';
+  outputEl.value = '';
+  inputInfo.textContent = '0 行';
+  outputInfo.textContent = '0 行';
+  diffBox.style.display = 'none';
+});
+</script>
+</body>
+</html>

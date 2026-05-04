@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>图片尺寸转换工具</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #f0f2f5;
+    color: #333;
+    min-height: 100vh;
+    padding: 24px;
+  }
+  .nav { max-width: 760px; margin: 0 auto 12px; }
+  .nav a { text-decoration: none; color: #4080ff; font-size: 14px; transition: color .2s; }
+  .nav a:hover { color: #2a6aef; }
+  h1 { text-align: center; margin-bottom: 6px; font-size: 28px; color: #1a1a1a; }
+  .subtitle { text-align: center; color: #888; font-size: 14px; margin-bottom: 24px; }
+
+  /* Upload Area */
+  .upload-area {
+    max-width: 760px;
+    margin: 0 auto 24px;
+    border: 2px dashed #b0b8c4;
+    border-radius: 12px;
+    padding: 48px 24px;
+    text-align: center;
+    background: #fff;
+    cursor: pointer;
+    transition: border-color .2s, background .2s;
+  }
+  .upload-area:hover, .upload-area.drag-over {
+    border-color: #7c4dff;
+    background: #f5f0ff;
+  }
+  .upload-area p { font-size: 16px; color: #666; margin-bottom: 12px; }
+  .upload-area .hint { font-size: 13px; color: #999; }
+  .upload-area input { display: none; }
+
+  /* Controls */
+  .controls {
+    max-width: 760px;
+    margin: 0 auto 24px;
+    background: #fff;
+    border-radius: 12px;
+    padding: 24px;
+    display: none;
+  }
+  .controls-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: #444;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #f0f0f0;
+  }
+
+  /* Size preset cards */
+  .presets {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .preset-card {
+    border: 2px solid #e8eaed;
+    border-radius: 10px;
+    padding: 16px;
+    cursor: pointer;
+    transition: border-color .2s, background .2s, transform .15s;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .preset-card:hover {
+    border-color: #7c4dff;
+    background: #f9f5ff;
+    transform: translateY(-1px);
+  }
+  .preset-card.selected {
+    border-color: #7c4dff;
+    background: #f3eeff;
+  }
+  .preset-icon {
+    font-size: 28px;
+    flex-shrink: 0;
+  }
+  .preset-info { flex: 1; min-width: 0; }
+  .preset-name { font-weight: 600; font-size: 15px; color: #222; }
+  .preset-size { font-size: 13px; color: #7c4dff; margin-top: 2px; font-weight: 500; }
+  .preset-desc { font-size: 12px; color: #999; margin-top: 3px; }
+  .preset-check {
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    border: 2px solid #d0d5dd;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: border-color .2s, background .2s;
+  }
+  .preset-card.selected .preset-check {
+    border-color: #7c4dff;
+    background: #7c4dff;
+  }
+  .preset-card.selected .preset-check::after {
+    content: '';
+    width: 6px;
+    height: 10px;
+    border: 2px solid #fff;
+    border-top: none;
+    border-left: none;
+    transform: rotate(45deg) translate(-1px, -1px);
+    display: block;
+  }
+
+  /* Size limit info */
+  .size-limit-info {
+    background: #f5f0ff;
+    border: 1px solid #d8c4ff;
+    border-radius: 8px;
+    padding: 10px 16px;
+    margin-bottom: 20px;
+    font-size: 13px;
+    color: #6b3fcc;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* Btn */
+  .btn {
+    padding: 10px 28px;
+    border: none;
+    border-radius: 8px;
+    font-size: 15px;
+    cursor: pointer;
+    transition: background .2s, opacity .2s;
+  }
+  .btn-primary { background: #7c4dff; color: #fff; }
+  .btn-primary:hover { background: #6535ef; }
+  .btn-primary:disabled { opacity: .5; cursor: not-allowed; }
+  .btn-success { background: #30b566; color: #fff; }
+  .btn-success:hover { background: #26994f; }
+  .btn-group { display: flex; gap: 12px; justify-content: center; margin-top: 4px; }
+
+  /* Progress */
+  .progress-bar-wrap {
+    background: #eee;
+    border-radius: 6px;
+    height: 6px;
+    margin: 12px 0 0;
+    display: none;
+  }
+  .progress-bar {
+    height: 100%;
+    border-radius: 6px;
+    background: #7c4dff;
+    width: 0%;
+    transition: width .3s ease;
+  }
+
+  /* Result */
+  .result {
+    max-width: 960px;
+    margin: 0 auto;
+    display: none;
+  }
+  .compare {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 20px;
+  }
+  @media (max-width: 640px) { .compare { grid-template-columns: 1fr; } .presets { grid-template-columns: 1fr; } }
+  .card {
+    background: #fff;
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .card-header {
+    padding: 12px 16px;
+    font-weight: 600;
+    border-bottom: 1px solid #eee;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .card-header .meta { font-weight: 400; color: #666; font-size: 13px; }
+  .card-body {
+    padding: 12px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 200px;
+    background: repeating-conic-gradient(#e8e8e8 0% 25%, #f8f8f8 0% 50%) 0 0 / 20px 20px;
+  }
+  .card-body img { max-width: 100%; max-height: 400px; border-radius: 4px; box-shadow: 0 2px 8px rgba(0,0,0,.1); }
+
+  .stats {
+    text-align: center;
+    background: #fff;
+    border-radius: 12px;
+    padding: 16px 20px;
+    margin-bottom: 20px;
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 4px 24px;
+    font-size: 14px;
+  }
+  .stats .stat-item { color: #555; }
+  .stats .highlight { color: #7c4dff; font-weight: 600; }
+  .stats .warn { color: #f57c00; font-weight: 600; }
+  .stats .ok { color: #30b566; font-weight: 600; }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 32px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: #333;
+    color: #fff;
+    padding: 10px 20px;
+    border-radius: 8px;
+    font-size: 14px;
+    opacity: 0;
+    transition: opacity .3s, transform .3s;
+    pointer-events: none;
+    z-index: 999;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<div class="nav"><a href="index.html">&larr; 返回工具箱</a></div>
+<h1>图片尺寸转换</h1>
+<p class="subtitle">将图片转换为标准高清尺寸，输出 PNG 格式，文件大小 ≤ 5 MB</p>
+
+<div class="upload-area" id="uploadArea">
+  <p>点击或拖拽图片到此处上传</p>
+  <div class="hint">支持 JPG / PNG / WebP / GIF（静态）等常见格式</div>
+  <input type="file" id="fileInput" accept="image/*">
+</div>
+
+<div class="controls" id="controls">
+  <div class="controls-title">选择目标尺寸</div>
+
+  <div class="presets" id="presets">
+    <div class="preset-card selected" data-w="1024" data-h="1024">
+      <div class="preset-icon">◻</div>
+      <div class="preset-info">
+        <div class="preset-name">正方形</div>
+        <div class="preset-size">1024 × 1024</div>
+        <div class="preset-desc">适合头像、封面、缩略图</div>
+      </div>
+      <div class="preset-check"></div>
+    </div>
+    <div class="preset-card" data-w="1024" data-h="2048">
+      <div class="preset-icon">▭</div>
+      <div class="preset-info">
+        <div class="preset-name">竖版长图</div>
+        <div class="preset-size">1024 × 2048</div>
+        <div class="preset-desc">适合海报、手机壁纸、长图</div>
+      </div>
+      <div class="preset-check"></div>
+    </div>
+  </div>
+
+  <div class="size-limit-info">
+    <span>&#9432;</span>
+    输出格式固定为 <strong>PNG</strong>，若转换后超过 5 MB，将自动降低质量以满足大小限制。
+  </div>
+
+  <div class="btn-group">
+    <button class="btn btn-primary" id="convertBtn">开始转换</button>
+    <button class="btn btn-success" id="downloadBtn" style="display:none">下载 PNG</button>
+  </div>
+  <div class="progress-bar-wrap" id="progressWrap">
+    <div class="progress-bar" id="progressBar"></div>
+  </div>
+</div>
+
+<div class="result" id="result">
+  <div class="stats" id="stats"></div>
+  <div class="compare">
+    <div class="card">
+      <div class="card-header">原图 <span class="meta" id="origInfo"></span></div>
+      <div class="card-body"><img id="origImg" alt="原图"></div>
+    </div>
+    <div class="card">
+      <div class="card-header">转换后 <span class="meta" id="convInfo"></span></div>
+      <div class="card-body"><img id="convImg" alt="转换后"></div>
+    </div>
+  </div>
+</div>
+
+<canvas id="canvas" style="display:none"></canvas>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const uploadArea = $('#uploadArea');
+const fileInput  = $('#fileInput');
+const controls   = $('#controls');
+const convertBtn = $('#convertBtn');
+const downloadBtn = $('#downloadBtn');
+const result     = $('#result');
+const canvas     = $('#canvas');
+const progressWrap = $('#progressWrap');
+const progressBar  = $('#progressBar');
+
+const MAX_BYTES = 5 * 1024 * 1024; // 5 MB
+
+let originalFile = null;
+let convertedBlob = null;
+let selectedW = 1024, selectedH = 1024;
+
+// --- Preset selection ---
+document.querySelectorAll('.preset-card').forEach(card => {
+  card.addEventListener('click', () => {
+    document.querySelectorAll('.preset-card').forEach(c => c.classList.remove('selected'));
+    card.classList.add('selected');
+    selectedW = parseInt(card.dataset.w);
+    selectedH = parseInt(card.dataset.h);
+  });
+});
+
+// --- Upload handlers ---
+uploadArea.addEventListener('click', () => fileInput.click());
+uploadArea.addEventListener('dragover', e => { e.preventDefault(); uploadArea.classList.add('drag-over'); });
+uploadArea.addEventListener('dragleave', () => uploadArea.classList.remove('drag-over'));
+uploadArea.addEventListener('drop', e => {
+  e.preventDefault();
+  uploadArea.classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file && file.type.startsWith('image/')) handleFile(file);
+  else showToast('请上传图片文件');
+});
+fileInput.addEventListener('change', () => {
+  if (fileInput.files[0]) handleFile(fileInput.files[0]);
+});
+
+function handleFile(file) {
+  originalFile = file;
+  controls.style.display = 'block';
+  result.style.display = 'none';
+  downloadBtn.style.display = 'none';
+  convertedBlob = null;
+  uploadArea.querySelector('p').textContent = '已选择：' + file.name;
+}
+
+// --- Convert ---
+convertBtn.addEventListener('click', () => {
+  if (!originalFile) return;
+  startConvert();
+});
+
+function startConvert() {
+  convertBtn.disabled = true;
+  convertBtn.textContent = '转换中…';
+  downloadBtn.style.display = 'none';
+  progressWrap.style.display = 'block';
+  setProgress(10);
+
+  const reader = new FileReader();
+  reader.onload = e => {
+    const img = new Image();
+    img.onload = () => {
+      setProgress(30);
+      convertImage(img);
+    };
+    img.onerror = () => {
+      resetBtn();
+      showToast('图片加载失败，请重试');
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(originalFile);
+}
+
+function convertImage(img) {
+  const w = selectedW;
+  const h = selectedH;
+
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+
+  // Fill white background (PNG may have transparency, keep white)
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, w, h);
+
+  // Cover-fit: scale & center crop to fill the target rect
+  const srcAspect = img.naturalWidth / img.naturalHeight;
+  const dstAspect = w / h;
+
+  let sx, sy, sw, sh;
+  if (srcAspect > dstAspect) {
+    // Source is wider — crop sides
+    sh = img.naturalHeight;
+    sw = Math.round(sh * dstAspect);
+    sx = Math.round((img.naturalWidth - sw) / 2);
+    sy = 0;
+  } else {
+    // Source is taller — crop top/bottom
+    sw = img.naturalWidth;
+    sh = Math.round(sw / dstAspect);
+    sx = 0;
+    sy = Math.round((img.naturalHeight - sh) / 2);
+  }
+
+  ctx.drawImage(img, sx, sy, sw, sh, 0, 0, w, h);
+  setProgress(60);
+
+  // Try to get PNG within 5 MB; PNG toBlob doesn't support quality,
+  // so if over limit we progressively downscale and re-render.
+  tryExportPNG(img, sx, sy, sw, sh, w, h, 1.0);
+}
+
+/**
+ * Attempt PNG export. PNG ignores the quality param, so to hit the size limit
+ * we progressively draw at a smaller scale (keeping aspect), then restore to
+ * target dims via CSS / download. We use a scale factor on the canvas instead.
+ * scale: 1.0 = full target dims, 0.9, 0.8, …
+ */
+function tryExportPNG(img, sx, sy, sw, sh, targetW, targetH, scale) {
+  const cw = Math.max(1, Math.round(targetW * scale));
+  const ch = Math.max(1, Math.round(targetH * scale));
+
+  canvas.width  = cw;
+  canvas.height = ch;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, cw, ch);
+  ctx.drawImage(img, sx, sy, sw, sh, 0, 0, cw, ch);
+
+  canvas.toBlob(blob => {
+    if (!blob) { resetBtn(); showToast('导出失败，请重试'); return; }
+
+    if (blob.size <= MAX_BYTES || scale <= 0.3) {
+      // Accepted
+      convertedBlob = blob;
+      setProgress(100);
+      setTimeout(() => {
+        progressWrap.style.display = 'none';
+        setProgress(0);
+        showResult(img, blob, cw, ch, targetW, targetH);
+        resetBtn('转换完成');
+        downloadBtn.style.display = '';
+      }, 300);
+    } else {
+      // Still too large — try smaller scale
+      setProgress(60 + Math.round((1 - scale) * 50));
+      tryExportPNG(img, sx, sy, sw, sh, targetW, targetH, Math.round((scale - 0.1) * 10) / 10);
+    }
+  }, 'image/png');
+}
+
+function setProgress(pct) {
+  progressBar.style.width = pct + '%';
+}
+
+function resetBtn(label) {
+  convertBtn.disabled = false;
+  convertBtn.textContent = label || '开始转换';
+}
+
+function formatSize(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+  return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+}
+
+function showResult(img, blob, actualW, actualH, targetW, targetH) {
+  $('#origImg').src = URL.createObjectURL(originalFile);
+  $('#origInfo').textContent = `${img.naturalWidth} × ${img.naturalHeight}  ${formatSize(originalFile.size)}`;
+
+  $('#convImg').src = URL.createObjectURL(blob);
+  $('#convInfo').textContent = `${actualW} × ${actualH}  ${formatSize(blob.size)}`;
+
+  const sizeOk = blob.size <= MAX_BYTES;
+  const sizeClass = sizeOk ? 'ok' : 'warn';
+  const sizeLabel = sizeOk ? '&#10003; 满足 5 MB 限制' : '&#9888; 超过 5 MB（已尽力压缩）';
+  const scaledDown = actualW < targetW || actualH < targetH;
+
+  let statsHtml = `
+    <span class="stat-item">原始：${formatSize(originalFile.size)}</span>
+    <span class="stat-item">输出：<strong>${formatSize(blob.size)}</strong></span>
+    <span class="${sizeClass}">${sizeLabel}</span>
+  `;
+  if (scaledDown) {
+    statsHtml += `<span class="warn">注：为控制大小，实际输出为 ${actualW}×${actualH}</span>`;
+  }
+
+  $('#stats').innerHTML = statsHtml;
+  result.style.display = 'block';
+}
+
+// --- Download ---
+downloadBtn.addEventListener('click', () => {
+  if (!convertedBlob) return;
+  const base = originalFile.name.replace(/\.[^.]+$/, '');
+  const suffix = `_${selectedW}x${selectedH}`;
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(convertedBlob);
+  a.download = base + suffix + '.png';
+  a.click();
+});
+
+// --- Toast ---
+function showToast(msg) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2800);
+}
+</script>
+</body>
+</html>
